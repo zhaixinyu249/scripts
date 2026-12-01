@@ -4,13 +4,14 @@
 Cat_conf() {
     case $1 in
         "pop")
-            file="/data/kuaicdn/bbiz/pop/args.conf"
+            local _file="/data/kuaicdn/bbiz/pop/args.conf"
             ;;
         "ant")
-            file="/data/kuaicdn/bbiz/ant/config.conf"
+            local _file="/data/kuaicdn/bbiz/ant/config.conf"
             ;;
     esac
-    cat $file
+    echo "当前配置文件为："
+    cat $_file
 }
 
 # 删除非pop缓存
@@ -36,6 +37,39 @@ Delele_nopop_cache() {
     wait
 }
 
+# pop修改配置文件
+Pop_config() {
+    _path_conf="/data/kuaicdn/bbiz/pop/args.conf"
+    mkdir -p "$(dirname "$_path_conf")"
+
+    # 参数带默认值：有传入且非空则用传入值，否则用默认值
+    # 无需修改的字段对应参数位使用""（空字符串）占位
+    local _bind_port="${1:-18501}"
+    local _product="${2:-18}"
+    local _upnp_control="${3:-5}"
+    local _n_max_bw="${4:-10000}"
+
+    cat >"$_path_conf" <<EOF
+-product=$_product
+-supplier=bendian
+-netnames=m-ss-
+-n-max-bw=$_n_max_bw
+-write-flow=2
+-upnp-control=$_upnp_control
+-congestion-control=bbr
+-bind-port=$_bind_port
+EOF
+
+    # 查看配置文件
+    Cat_conf "pop"
+}
+
+# POP删除ID
+Delete_popid() {
+    #POP ID 路径
+    rm -f /data/kuaicdn/bbiz/pop/meta/meta/peer_i
+}
+
 main() {
     case $1 in
         # 查看配置文件
@@ -49,6 +83,14 @@ main() {
         # 删除非pop缓存
         "delele_nopop_cache")
             Delele_nopop_cache
+            ;;
+        # pop修改配置文件
+        "update_pop_config")
+            Pop_config "${@:2}"
+            ;;
+        # pop删除id
+        "delete_popid")
+            Delete_popid
             ;;
     esac
 }
