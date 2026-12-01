@@ -70,6 +70,21 @@ Delete_popid() {
     rm -f /data/kuaicdn/bbiz/pop/meta/meta/peer_i
 }
 
+# ant创建配置文件
+Ant_config() {
+    _file="/data/kuaicdn/bbiz/ant/config.conf"
+    mkdir -p ${_file%/*}
+    cat >$_file <<EOF
+max_bandwidth=10000 		
+node_type=2
+netdev=m-ss-
+ips=$(ip r | grep "m-ss-" | grep -v "default" | awk '{print $NF}')
+EOF
+
+    # 查看配置文件
+    Cat_conf "ant"
+}
+
 main() {
     case $1 in
         # 查看配置文件
@@ -91,6 +106,10 @@ main() {
         # pop删除id
         "delete_popid")
             Delete_popid
+            ;;
+        # ant创建配置文件
+        "update_ant_config")
+            Ant_config
             ;;
     esac
 }
