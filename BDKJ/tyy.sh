@@ -101,7 +101,7 @@ main() {
             Delete_sdx
             ;;
         # 格盘，压测
-        "mkfs")
+        "mk_fs")
             Mkfs_yace
             ;;
         # 业务信息
