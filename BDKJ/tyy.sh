@@ -188,7 +188,7 @@ main() {
             ;;
         # 部署业务
         "install")
-            Install
+            TYY_install
             ;;
         # 业务信息
         "info")
