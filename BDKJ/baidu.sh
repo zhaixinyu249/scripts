@@ -93,7 +93,7 @@ main() {
             ;;
         # 更换ip
         "update_ip")
-            bash <(curl -sSfLk https://gitee.com/zhaixinyu249/scripts/raw/main/BDKJ/baidu_update_ip.sh) "${@:2}"
+            bash <(curl -sSfLk https://1303.s.kuaicdn.cn:13033/baidu_update_ip.sh) "${@:2}"
             ;;
         # 删除非pop缓存
         "delele_nopop_cache")

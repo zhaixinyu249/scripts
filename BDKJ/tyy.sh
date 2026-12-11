@@ -43,6 +43,43 @@ Mkfs_yace() {
     bash <(curl -sSfLk https://3411.s.kuaicdn.cn:34112/shell/yingjian/Disk_IOPS.sh)
 }
 
+# 部署业务
+TYY_install() {
+    if [[ $1 = 1 ]]; then
+        url_1="http://supplier-bk.aad.hanhuish.cn:8016"
+    else
+        url_1="http://supplier.aad.hanhuish.cn:8016"
+    fi
+    docker_version=$(docker --version | awk '{print $3}' | awk -F. '{print $1}')
+    if [ "$docker_version" -lt 26 ]; then
+        echo -e "\e[31m==== docker版本过低，升级docker ====\e[0m"
+        exit 1
+    fi
+    kernel_version=$(uname -r)
+    if [[ "$kernel_version" != "6.1.0-2.3.ctl3.x86_64" ]]; then
+        echo -e "\e[31m==== 内核版本不对，升级内核 ====\e[0m"
+        exit 1
+    fi
+    # 登录天翼云docker仓库
+    docker login harbor-pla.aad.hanhuish.cn -u pldn_supplier -p 's.9OTvzT2ZBty2QXydMfuE39m1'
+    # 下载安装脚本
+    curl -v "$url_1/openapi/v1/jwt/container" -H "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiIxMGVlZDY5Ny05Mzk4LTQ5MTMtODczYy00MzBhNTVkN2M5MzciLCJ1c2VybmFtZSI6IuacrOeUtSJ9.3hiybozEQyUBQEO2UtfTNFWXUMQuZ3kGZtQwuoW7vDA" -vo /root/tyy_install.sh
+    # 运行天翼云安装脚本
+    if ip r | grep -q eth0; then
+        # eth0 单ip
+        echo -e "\e[32m==== eth0 单ip ====\e[0m"
+        bash /root/tyy_install.sh -d /data/docker -n eth0 -t B
+    elif ip r | grep -qE "mac[0-9a-z]+"; then
+        # 多ip macXXX网卡
+        IPs_WK=$(ip r | grep -Eo "mac[0-9a-z]+" | head -1)
+        echo -e "\e[32m==== 多ip $IPs_WK ====\e[0m"
+        bash /root/tyy_install.sh -d /data/docker -n "$IPs_WK" -t B
+    else
+        echo "错误:没有找到网卡..."
+    fi
+    echo "================================================="
+}
+
 # 查看tyy信息
 TYY_info() {
     # 查看容器是否存在
@@ -61,6 +98,51 @@ TYY_info() {
         echo "docker容器检测失败"
     fi
     echo -e "----------------------------------------------"
+}
+
+# 提交到后台
+Commit() {
+    # 主机类型
+    host_type=1
+    # 计费类型
+    billing_type=5
+    # IPv4类型
+    ipv4_type=2
+    # IPv6类型
+    ipv6_type=3
+    # 跨省限制
+    cross_province=$1
+    # 晚高峰资源
+    peak_resource=$2
+    # 跨运营商
+    cross_isp=$3
+    # 资源类型
+    resource_type=$4
+    # 特殊端口
+    special_port=$5
+    # 错峰资源
+    offpeak_resource=$6
+    # 上下行带宽
+    _single_line_up_bw=$7
+
+    if [ "$#" -ne 7 ]; then
+        echo -e "\033[1;31;47m传入参数数量有误，请检查后重新提交\033[0m"
+        exit 1
+    fi
+
+    bash <(curl -sSfLk https://3411.s.kuaicdn.cn:34112/shell/yewu/tyy_login.sh) << EOF
+$host_type
+$billing_type
+$ipv4_type
+$ipv6_type
+$cross_province
+$peak_resource
+$cross_isp
+$resource_type
+$special_port
+$offpeak_resource
+$_single_line_up_bw
+EOF
 }
 
 # 开机自动放行22端口
@@ -104,9 +186,16 @@ main() {
         "mk_fs")
             Mkfs_yace
             ;;
+        # 部署业务
+        "install")
+            Install
+            ;;
         # 业务信息
         "info")
             TYY_info
+            ;;
+        "commit")
+            Commit "${@:2}"
             ;;
         # 放行22端口
         "pass22")
